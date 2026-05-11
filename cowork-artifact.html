@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>QA Bug Tracker</title>
+<style>
+  :root { color-scheme: light; --bg:#fff; --panel:#fafbfc; --border:#e2e5ea; --text:#1d2433; --muted:#5b6470; --accent:#0052cc; --success:#00875a; --danger:#de350b; --warning:#ff8b00; --chip:#ebecf0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  h1 { font-size: 16px; margin: 0 0 12px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin: 16px 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .filter-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  input, select, textarea, button { font: inherit; padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; background: white; color: var(--text); }
+  textarea { width: 100%; min-height: 70px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  button.primary:hover { background: #0747a6; }
+  button.primary:disabled { background: #b3bac5; border-color: #b3bac5; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+  tr:hover td { background: #fff; }
+  a { color: var(--accent); text-decoration: none; font-weight: 500; }
+  a:hover { text-decoration: underline; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 12px; background: var(--chip); font-size: 11px; font-weight: 500; }
+  .chip.todo { background: #deebff; color: #0747a6; }
+  .chip.inprogress { background: #fff4e6; color: var(--warning); }
+  .chip.done { background: #e3fcef; color: var(--success); }
+  .chip.high, .chip.highest { background: #ffebe6; color: var(--danger); }
+  .chip.medium { background: #fff4e6; color: var(--warning); }
+  .chip.low, .chip.lowest { background: #deebff; color: var(--accent); }
+  .field { margin-bottom: 8px; }
+  label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+  .toast { position: fixed; bottom: 16px; right: 16px; background: #172b4d; color: white; padding: 10px 14px; border-radius: 6px; font-size: 12px; opacity: 0; transition: opacity .2s; z-index: 100; }
+  .toast.show { opacity: 1; }
+  .toast.error { background: var(--danger); }
+  .toast.success { background: var(--success); }
+  details summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+  .stats { display: flex; gap: 12px; margin-bottom: 12px; }
+  .stat { flex: 1; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 10px; text-align: center; }
+  .stat .num { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<h1>🐞 QA Bug Tracker</h1>
+
+<div id="setup-warning" class="panel" style="display:none; border-left: 3px solid var(--warning);">
+  <strong>Atlassian Rovo not connected.</strong>
+  <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">
+    Connect the Atlassian Rovo MCP from your settings to load live Jira data.
+  </div>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="panel">
+  <div class="filter-bar">
+    <strong style="margin-right:auto;">Bugs in <span id="proj-label">…</span></strong>
+    <select id="filter-status">
+      <option value="">All statuses</option>
+      <option>To Do</option>
+      <option>In Progress</option>
+      <option>In Review</option>
+      <option>Done</option>
+    </select>
+    <input id="filter-search" placeholder="Search summary…" style="width:160px;" />
+    <button id="btn-refresh">↻ Reload</button>
+  </div>
+  <div id="bugs-wrap"><div class="empty">Loading…</div></div>
+</div>
+
+<details class="panel" id="compose-panel">
+  <summary>+ Compose new bug</summary>
+  <div style="padding-top: 8px;">
+    <div class="field"><label>Title *</label><input id="c-title" /></div>
+    <div class="field"><label>Description</label><textarea id="c-desc"></textarea></div>
+    <div class="field"><label>Steps to reproduce</label><textarea id="c-steps"></textarea></div>
+    <div class="grid-2">
+      <div class="field"><label>Expected</label><textarea id="c-expected"></textarea></div>
+      <div class="field"><label>Actual</label><textarea id="c-actual"></textarea></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Severity</label>
+        <select id="c-severity"><option value="">—</option><option>Blocker</option><option>Critical</option><option>Major</option><option>Minor</option><option>Trivial</option></select>
+      </div>
+      <div class="field"><label>Priority</label>
+        <select id="c-priority"><option value="">—</option><option>Highest</option><option>High</option><option>Medium</option><option>Low</option><option>Lowest</option></select>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Reproducibility</label>
+        <select id="c-repro"><option value="">—</option><option>Always</option><option>Sometimes</option><option>Rare</option><option>Once</option></select>
+      </div>
+      <div class="field"><label>Test case ID</label><input id="c-tc" /></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Browser / OS</label><input id="c-env" placeholder="Chrome 124 / macOS 14" /></div>
+      <div class="field"><label>Project key</label><input id="c-proj" /></div>
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top: 8px;">
+      <button id="btn-clear">Clear</button>
+      <button class="primary" id="btn-create">🚀 Create in Jira</button>
+    </div>
+  </div>
+</details>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const PROJECT_KEY_LS = 'qa-tracker.projectKey';
+const FORM_LS = 'qa-tracker.formDraft';
+
+const cowork = window.cowork || {};
+const callTool = cowork.callMcpTool ? cowork.callMcpTool.bind(cowork) : null;
+
+let allBugs = [];
+let jiraBaseUrl = '';
+
+function toast(msg, kind='') {
+  const t = $('toast'); t.textContent = msg;
+  t.className = 'toast show' + (kind ? ' ' + kind : '');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Persist project key + form draft locally
+function getProjectKey() { return localStorage.getItem(PROJECT_KEY_LS) || ''; }
+function setProjectKey(k) { localStorage.setItem(PROJECT_KEY_LS, k); }
+
+function saveFormDraft() {
+  const draft = {};
+  ['title','desc','steps','expected','actual','severity','priority','repro','tc','env','proj'].forEach(id => {
+    draft[id] = $('c-' + id).value;
+  });
+  localStorage.setItem(FORM_LS, JSON.stringify(draft));
+}
+function loadFormDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem(FORM_LS) || '{}');
+    Object.keys(draft).forEach(id => { const el = $('c-' + id); if (el) el.value = draft[id]; });
+  } catch {}
+}
+function clearFormDraft() {
+  ['title','desc','steps','expected','actual','severity','priority','repro','tc','env','proj'].forEach(id => $('c-' + id).value = '');
+  localStorage.removeItem(FORM_LS);
+}
+
+function statusClass(s) {
+  return (s || '').toLowerCase().replace(/[^a-z]/g, '');
+}
+
+// ---------- Render ----------
+function renderStats() {
+  const counts = { open: 0, inprog: 0, done: 0, total: allBugs.length };
+  for (const i of allBugs) {
+    const s = (i.fields?.status?.name || '').toLowerCase();
+    if (s.includes('done') || s.includes('closed') || s.includes('resolved')) counts.done++;
+    else if (s.includes('progress')) counts.inprog++;
+    else counts.open++;
+  }
+  $('stats').innerHTML = `
+    <div class="stat"><div class="num">${counts.total}</div><div class="label">Total bugs</div></div>
+    <div class="stat"><div class="num">${counts.open}</div><div class="label">Open</div></div>
+    <div class="stat"><div class="num">${counts.inprog}</div><div class="label">In progress</div></div>
+    <div class="stat"><div class="num">${counts.done}</div><div class="label">Done</div></div>
+  `;
+}
+
+function renderBugs() {
+  const status = $('filter-status').value.toLowerCase();
+  const search = $('filter-search').value.toLowerCase();
+  const filtered = allBugs.filter(i => {
+    const s = (i.fields?.status?.name || '').toLowerCase();
+    if (status && s !== status) return false;
+    if (search && !(i.fields?.summary || '').toLowerCase().includes(search)) return false;
+    return true;
+  });
+  if (!filtered.length) {
+    $('bugs-wrap').innerHTML = '<div class="empty">No bugs match.</div>';
+    return;
+  }
+  const rows = filtered.map(i => {
+    const f = i.fields || {};
+    const prio = f.priority?.name || '';
+    const status = f.status?.name || '';
+    const updated = f.updated ? new Date(f.updated).toLocaleDateString() : '';
+    const url = jiraBaseUrl ? `${jiraBaseUrl}/browse/${i.key}` : '#';
+    return `<tr>
+      <td><a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i.key}</a></td>
+      <td>${escapeHtml(f.summary || '')}</td>
+      <td><span class="chip ${statusClass(status)}">${escapeHtml(status)}</span></td>
+      <td><span class="chip ${prio.toLowerCase()}">${escapeHtml(prio)}</span></td>
+      <td>${escapeHtml(f.assignee?.displayName || '—')}</td>
+      <td>${updated}</td>
+    </tr>`;
+  }).join('');
+  $('bugs-wrap').innerHTML = `<table>
+    <thead><tr><th>Key</th><th>Summary</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Updated</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+
+// ---------- MCP calls ----------
+async function loadBugs() {
+  if (!callTool) {
+    $('setup-warning').style.display = 'block';
+    $('bugs-wrap').innerHTML = '<div class="empty">No connector context.</div>';
+    return;
+  }
+  const projectKey = getProjectKey() || prompt('Enter your Jira project key (e.g. QA):') || '';
+  if (!projectKey) {
+    $('bugs-wrap').innerHTML = '<div class="empty">Set a project key to load bugs.</div>';
+    return;
+  }
+  setProjectKey(projectKey);
+  $('proj-label').textContent = projectKey;
+  $('c-proj').value = $('c-proj').value || projectKey;
+
+  try {
+    // Discover the user's accessible Atlassian site
+    const sites = await callTool('mcp__atlassian-rovo__getAccessibleAtlassianResources', {});
+    const cloudId = sites?.[0]?.id || sites?.values?.[0]?.id;
+    jiraBaseUrl = sites?.[0]?.url || sites?.values?.[0]?.url || '';
+    if (!cloudId) {
+      $('setup-warning').style.display = 'block';
+      throw new Error('No Atlassian site found');
+    }
+
+    // Search for bugs in the project
+    const jql = `project = "${projectKey}" AND issuetype = Bug ORDER BY updated DESC`;
+    const result = await callTool('mcp__atlassian-rovo__searchJiraIssuesUsingJql', {
+      cloudId,
+      jql,
+      fields: ['summary','status','priority','assignee','reporter','created','updated','labels'],
+      limit: 100,
+    });
+    allBugs = result?.issues || [];
+    renderStats();
+    renderBugs();
+    $('setup-warning').style.display = 'none';
+  } catch (e) {
+    $('bugs-wrap').innerHTML = `<div class="empty">Failed to load: ${escapeHtml(e.message || String(e))}</div>`;
+    $('setup-warning').style.display = 'block';
+  }
+}
+
+async function createBug() {
+  if (!callTool) return toast('No connector context', 'error');
+  const projectKey = $('c-proj').value.trim() || getProjectKey();
+  const title = $('c-title').value.trim();
+  if (!title) return toast('Title required', 'error');
+  if (!projectKey) return toast('Project key required', 'error');
+
+  const sections = [];
+  if ($('c-desc').value) sections.push(`## Description\n${$('c-desc').value}`);
+  if ($('c-steps').value) sections.push(`## Steps to Reproduce\n${$('c-steps').value}`);
+  if ($('c-expected').value) sections.push(`## Expected\n${$('c-expected').value}`);
+  if ($('c-actual').value) sections.push(`## Actual\n${$('c-actual').value}`);
+  if ($('c-env').value) sections.push(`## Environment\n${$('c-env').value}`);
+  if ($('c-repro').value) sections.push(`## Reproducibility\n${$('c-repro').value}`);
+  if ($('c-tc').value) sections.push(`## Test Case\n${$('c-tc').value}`);
+
+  const labels = [];
+  if ($('c-severity').value) labels.push('sev-' + $('c-severity').value.toLowerCase());
+  if ($('c-repro').value) labels.push('repro-' + $('c-repro').value.toLowerCase());
+  if ($('c-tc').value) labels.push('tc-' + $('c-tc').value.replace(/\s+/g, '-'));
+
+  $('btn-create').disabled = true;
+  try {
+    const sites = await callTool('mcp__atlassian-rovo__getAccessibleAtlassianResources', {});
+    const cloudId = sites?.[0]?.id || sites?.values?.[0]?.id;
+    const result = await callTool('mcp__atlassian-rovo__createJiraIssue', {
+      cloudId,
+      projectKey,
+      issueTypeName: 'Bug',
+      summary: title,
+      description: sections.join('\n\n'),
+      priority: $('c-priority').value || undefined,
+      labels: labels.length ? labels : undefined,
+    });
+    const key = result?.key || result?.issue?.key;
+    toast(`Created ${key}`, 'success');
+    if (key && jiraBaseUrl) window.open(`${jiraBaseUrl}/browse/${key}`, '_blank');
+    clearFormDraft();
+    $('compose-panel').open = false;
+    loadBugs();
+  } catch (e) {
+    toast('Create failed: ' + (e.message || String(e)), 'error');
+  } finally {
+    $('btn-create').disabled = false;
+  }
+}
+
+// ---------- Wire up ----------
+$('btn-refresh').onclick = loadBugs;
+$('filter-status').onchange = renderBugs;
+$('filter-search').oninput = renderBugs;
+$('btn-create').onclick = createBug;
+$('btn-clear').onclick = clearFormDraft;
+['title','desc','steps','expected','actual','severity','priority','repro','tc','env','proj'].forEach(id => {
+  $('c-' + id).addEventListener('input', saveFormDraft);
+});
+
+loadFormDraft();
+loadBugs();
+</script>
+</body>
+</html>

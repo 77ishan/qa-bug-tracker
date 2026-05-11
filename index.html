@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QA Bug Report Dashboard</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --border: #e2e5ea;
+    --text: #1d2433;
+    --muted: #5b6470;
+    --accent: #0052cc;
+    --accent-hover: #0747a6;
+    --danger: #de350b;
+    --warning: #ff8b00;
+    --success: #00875a;
+    --chip: #ebecf0;
+    --code-bg: #f4f5f7;
+    --shadow: 0 1px 2px rgba(9, 30, 66, 0.08), 0 0 0 1px rgba(9, 30, 66, 0.04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  header .status {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  header .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  header .dot.ok { background: var(--success); }
+  header .dot.bad { background: var(--danger); }
+
+  nav.tabs {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    gap: 4px;
+  }
+  nav.tabs button {
+    background: none;
+    border: none;
+    padding: 12px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    font-weight: 500;
+  }
+  nav.tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  main { padding: 24px; max-width: 1280px; margin: 0 auto; }
+  .panel {
+    background: var(--panel);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .panel h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  .panel h3 { margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: inherit;
+    background: white;
+    color: var(--text);
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0, 82, 204, 0.2);
+  }
+  textarea { min-height: 80px; resize: vertical; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+  .field { margin-bottom: 12px; }
+
+  button.primary, button.secondary, button.danger {
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  button.primary { background: var(--accent); color: white; }
+  button.primary:hover { background: var(--accent-hover); }
+  button.primary:disabled { background: #b3bac5; cursor: not-allowed; }
+  button.secondary { background: white; border-color: var(--border); color: var(--text); }
+  button.secondary:hover { background: #f4f5f7; }
+  button.danger { background: white; border-color: var(--danger); color: var(--danger); }
+  button.danger:hover { background: #ffebe6; }
+
+  .actions { display: flex; gap: 8px; margin-top: 16px; }
+  .actions .spacer { flex: 1; }
+
+  .chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: var(--chip);
+    font-size: 12px;
+    font-weight: 500;
+    margin-right: 4px;
+  }
+  .chip.draft { background: #ebecf0; color: #42526e; }
+  .chip.submitted { background: #e3fcef; color: #006644; }
+  .chip.priority-Highest, .chip.priority-High { background: #ffebe6; color: var(--danger); }
+  .chip.priority-Medium { background: #fff4e6; color: var(--warning); }
+  .chip.priority-Low, .chip.priority-Lowest { background: #deebff; color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  tr:hover td { background: #fafbfc; }
+  td a { color: var(--accent); text-decoration: none; font-weight: 500; }
+  td a:hover { text-decoration: underline; }
+
+  .draft-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    background: white;
+  }
+  .draft-card:hover { background: #fafbfc; border-color: #b3bac5; }
+  .draft-card .title { font-weight: 600; }
+  .draft-card .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #172b4d;
+    color: white;
+    padding: 12px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { background: var(--danger); }
+  .toast.success { background: var(--success); }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 32px; margin-bottom: 8px; opacity: 0.5; }
+
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .filter-bar select, .filter-bar input { width: auto; }
+
+  details { margin-top: 8px; }
+  details summary { cursor: pointer; padding: 6px 0; font-weight: 500; color: var(--muted); }
+  .help-text { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐞 QA Bug Report Dashboard</h1>
+  <div class="status">
+    <span class="dot" id="jira-dot"></span>
+    <span id="jira-status">checking…</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="compose">Compose</button>
+  <button class="tab-btn" data-tab="drafts">Drafts</button>
+  <button class="tab-btn" data-tab="tracker">Jira Tracker</button>
+  <button class="tab-btn" data-tab="settings">Settings</button>
+</nav>
+
+<main>
+
+<!-- COMPOSE TAB -->
+<section id="tab-compose">
+  <div class="panel">
+    <h2>New bug report</h2>
+
+    <div class="field">
+      <label>Title *</label>
+      <input id="f-title" placeholder="[Module] Concise summary of the bug" />
+    </div>
+
+    <div class="field">
+      <label>Description *</label>
+      <textarea id="f-description" placeholder="What's broken? Plain-English summary."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Steps to reproduce</label>
+      <textarea id="f-steps" placeholder="1. Go to ...
+2. Click ...
+3. Observe ..."></textarea>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Expected result</label>
+        <textarea id="f-expected"></textarea>
+      </div>
+      <div class="field">
+        <label>Actual result</label>
+        <textarea id="f-actual"></textarea>
+      </div>
+    </div>
+
+    <h3>Classification</h3>
+    <div class="grid-3">
+      <div class="field">
+        <label>Severity</label>
+        <select id="f-severity">
+          <option value="">—</option>
+          <option>Blocker</option>
+          <option>Critical</option>
+          <option>Major</option>
+          <option>Minor</option>
+          <option>Trivial</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Priority</label>
+        <select id="f-priority">
+          <option value="">—</option>
+          <option>Highest</option>
+          <option>High</option>
+          <option>Medium</option>
+          <option>Low</option>
+          <option>Lowest</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Reproducibility</label>
+        <select id="f-reproducibility">
+          <option value="">—</option>
+          <option>Always</option>
+          <option>Sometimes</option>
+          <option>Rare</option>
+          <option>Once</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Repro rate (%)</label>
+        <input id="f-repro_rate" type="number" min="0" max="100" placeholder="e.g. 80" />
+      </div>
+      <div class="field">
+        <label>Test case ID</label>
+        <input id="f-test_case_id" placeholder="TC-1234 or test plan link" />
+      </div>
+    </div>
+
+    <h3>Environment</h3>
+    <div class="grid-3">
+      <div class="field">
+        <label>Environment</label>
+        <input id="f-environment" placeholder="prod / staging / dev" />
+      </div>
+      <div class="field">
+        <label>Browser</label>
+        <input id="f-browser" placeholder="Chrome 124, Safari 17, …" />
+      </div>
+      <div class="field">
+        <label>OS</label>
+        <input id="f-os" placeholder="macOS 14.4, Windows 11, …" />
+      </div>
+    </div>
+
+    <h3>Jira fields</h3>
+    <div class="grid-3">
+      <div class="field">
+        <label>Project key</label>
+        <input id="f-project_key" placeholder="ABC" />
+      </div>
+      <div class="field">
+        <label>Assignee</label>
+        <select id="f-assignee">
+          <option value="">— unassigned —</option>
+        </select>
+        <div class="help-text">Loads from Jira when project key is set.</div>
+      </div>
+      <div class="field">
+        <label>Sprint / Epic</label>
+        <select id="f-epic">
+          <option value="">— none —</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Components (comma-separated)</label>
+      <input id="f-components" placeholder="auth, api, ui" />
+    </div>
+
+    <div class="field">
+      <label>Extra labels (comma-separated)</label>
+      <input id="f-labels" placeholder="regression, customer-reported" />
+    </div>
+
+    <div class="field">
+      <label>Notes</label>
+      <textarea id="f-notes" placeholder="Anything else — screenshots URLs, Slack thread links, etc."></textarea>
+    </div>
+
+    <input type="hidden" id="f-draft_id" />
+
+    <div class="actions">
+      <button class="secondary" id="btn-save-draft">💾 Save draft</button>
+      <button class="secondary" id="btn-clear">Clear form</button>
+      <div class="spacer"></div>
+      <button class="primary" id="btn-submit-jira">🚀 Submit to Jira</button>
+    </div>
+  </div>
+</section>
+
+<!-- DRAFTS TAB -->
+<section id="tab-drafts" class="hidden">
+  <div class="panel">
+    <h2>Saved drafts <span id="drafts-count" class="chip"></span></h2>
+    <div id="drafts-list"></div>
+  </div>
+</section>
+
+<!-- TRACKER TAB -->
+<section id="tab-tracker" class="hidden">
+  <div class="panel">
+    <div class="filter-bar">
+      <h2 style="margin-right: auto;">Live Jira bugs</h2>
+      <select id="filter-status">
+        <option value="">All statuses</option>
+        <option>To Do</option>
+        <option>In Progress</option>
+        <option>In Review</option>
+        <option>Done</option>
+      </select>
+      <button class="secondary" id="btn-refresh-bugs">↻ Refresh</button>
+    </div>
+    <div id="bugs-table-wrap"><div class="empty"><div class="empty-icon">📋</div>Configure Jira to load bugs.</div></div>
+  </div>
+</section>
+
+<!-- SETTINGS TAB -->
+<section id="tab-settings" class="hidden">
+  <div class="panel">
+    <h2>Jira Cloud connection</h2>
+    <p class="help-text">Get an API token at <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">id.atlassian.com → API tokens</a>. Credentials are stored in <code>config.json</code> on the server, not in your browser.</p>
+
+    <div class="field">
+      <label>Jira base URL</label>
+      <input id="cfg-url" placeholder="https://your-team.atlassian.net" />
+    </div>
+    <div class="field">
+      <label>Email</label>
+      <input id="cfg-email" placeholder="qa@your-team.com" />
+    </div>
+    <div class="field">
+      <label>API token</label>
+      <input id="cfg-token" type="password" placeholder="••••••••" />
+      <div class="help-text">Leave blank to keep the current token.</div>
+    </div>
+    <div class="field">
+      <label>Default project key</label>
+      <input id="cfg-project" placeholder="ABC" />
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="btn-save-config">Save</button>
+      <button class="secondary" id="btn-test-config">Test connection</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const FIELDS = ['title','description','steps','expected','actual','severity','priority',
+  'reproducibility','repro_rate','test_case_id','environment','browser','os',
+  'project_key','components','labels','notes'];
+
+function readForm() {
+  const out = {};
+  for (const f of FIELDS) out[f] = $('f-' + f).value.trim();
+  out.assignee_account_id = $('f-assignee').value;
+  out.epic_key = $('f-epic').value;
+  out.draft_id = $('f-draft_id').value || null;
+  if (out.components) out.components = out.components.split(',').map(s => s.trim()).filter(Boolean);
+  if (out.labels) out.labels = out.labels.split(',').map(s => s.trim()).filter(Boolean);
+  return out;
+}
+
+function writeForm(p) {
+  for (const f of FIELDS) {
+    let v = p[f];
+    if (Array.isArray(v)) v = v.join(', ');
+    $('f-' + f).value = v ?? '';
+  }
+  $('f-assignee').value = p.assignee_account_id || '';
+  $('f-epic').value = p.epic_key || '';
+  $('f-draft_id').value = p.draft_id || '';
+}
+
+function clearForm() { writeForm({}); }
+
+function toast(msg, kind='') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (kind ? ' ' + kind : '');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+async function api(path, opts={}) {
+  const r = await fetch(path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  });
+  const text = await r.text();
+  let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+  if (!r.ok) throw new Error(data.error || data.detail || `HTTP ${r.status}`);
+  return data;
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+    $('tab-' + tab).classList.remove('hidden');
+    if (tab === 'drafts') loadDrafts();
+    if (tab === 'tracker') loadBugs();
+  });
+});
+
+// ---------- Status check ----------
+async function checkStatus() {
+  try {
+    const cfg = await api('/api/config');
+    if (!cfg.configured) {
+      $('jira-dot').className = 'dot bad';
+      $('jira-status').textContent = 'Jira not configured';
+      return;
+    }
+    const ping = await api('/api/jira/ping');
+    if (ping.ok) {
+      $('jira-dot').className = 'dot ok';
+      $('jira-status').textContent = `Jira: ${ping.displayName}`;
+    } else {
+      $('jira-dot').className = 'dot bad';
+      $('jira-status').textContent = 'Jira auth failed';
+    }
+  } catch (e) {
+    $('jira-dot').className = 'dot bad';
+    $('jira-status').textContent = 'Backend offline';
+  }
+}
+
+// ---------- Settings ----------
+async function loadConfig() {
+  try {
+    const cfg = await api('/api/config');
+    $('cfg-url').value = cfg.jira_base_url || '';
+    $('cfg-email').value = cfg.jira_email || '';
+    $('cfg-project').value = cfg.jira_project_key || '';
+    if (cfg.jira_project_key && !$('f-project_key').value) {
+      $('f-project_key').value = cfg.jira_project_key;
+    }
+  } catch (e) { /* backend offline */ }
+}
+
+$('btn-save-config').onclick = async () => {
+  const body = {
+    jira_base_url: $('cfg-url').value.trim(),
+    jira_email: $('cfg-email').value.trim(),
+    jira_api_token: $('cfg-token').value,
+    jira_project_key: $('cfg-project').value.trim(),
+  };
+  try {
+    await api('/api/config', { method: 'POST', body: JSON.stringify(body) });
+    $('cfg-token').value = '';
+    toast('Settings saved', 'success');
+    checkStatus();
+    loadJiraMetadata();
+  } catch (e) { toast('Save failed: ' + e.message, 'error'); }
+};
+
+$('btn-test-config').onclick = async () => {
+  try {
+    const r = await api('/api/jira/ping');
+    if (r.ok) toast(`Connected as ${r.displayName}`, 'success');
+    else toast(`Failed: ${r.error}`, 'error');
+  } catch (e) { toast('Failed: ' + e.message, 'error'); }
+};
+
+// ---------- Jira metadata (assignees / epics) ----------
+async function loadJiraMetadata() {
+  const projectKey = $('f-project_key').value || $('cfg-project').value;
+  if (!projectKey) return;
+  try {
+    const users = await api(`/api/jira/users?projectKey=${encodeURIComponent(projectKey)}`);
+    const sel = $('f-assignee');
+    const current = sel.value;
+    sel.innerHTML = '<option value="">— unassigned —</option>';
+    (Array.isArray(users) ? users : []).forEach(u => {
+      const o = document.createElement('option');
+      o.value = u.accountId; o.textContent = u.displayName + (u.emailAddress ? ` (${u.emailAddress})` : '');
+      sel.appendChild(o);
+    });
+    sel.value = current;
+  } catch {}
+  try {
+    const epics = await api(`/api/jira/epics?projectKey=${encodeURIComponent(projectKey)}`);
+    const sel = $('f-epic');
+    const current = sel.value;
+    sel.innerHTML = '<option value="">— none —</option>';
+    (epics.issues || []).forEach(i => {
+      const o = document.createElement('option');
+      o.value = i.key; o.textContent = `${i.key} – ${i.fields.summary}`;
+      sel.appendChild(o);
+    });
+    sel.value = current;
+  } catch {}
+}
+
+$('f-project_key').addEventListener('change', loadJiraMetadata);
+
+// ---------- Drafts ----------
+$('btn-save-draft').onclick = async () => {
+  const payload = readForm();
+  if (!payload.title) return toast('Add a title before saving', 'error');
+  try {
+    const r = await api('/api/drafts', {
+      method: 'POST',
+      body: JSON.stringify({ id: payload.draft_id, payload })
+    });
+    $('f-draft_id').value = r.id;
+    toast('Draft saved', 'success');
+  } catch (e) { toast('Save failed: ' + e.message, 'error'); }
+};
+
+$('btn-clear').onclick = () => clearForm();
+
+async function loadDrafts() {
+  try {
+    const drafts = await api('/api/drafts');
+    $('drafts-count').textContent = drafts.length;
+    const list = $('drafts-list');
+    if (!drafts.length) {
+      list.innerHTML = '<div class="empty"><div class="empty-icon">📝</div>No drafts yet. Compose a bug and hit "Save draft".</div>';
+      return;
+    }
+    list.innerHTML = '';
+    for (const d of drafts) {
+      const card = document.createElement('div');
+      card.className = 'draft-card';
+      const updated = new Date(d.updated_at * 1000).toLocaleString();
+      const statusChip = `<span class="chip ${d.status}">${d.status}</span>`;
+      const jiraLink = d.jira_url ? `<a href="${d.jira_url}" target="_blank" rel="noopener">${d.jira_key}</a>` : '';
+      card.innerHTML = `
+        <div class="title">${escapeHtml(d.payload.title || '(untitled)')}</div>
+        <div class="meta">${statusChip} ${jiraLink} updated ${updated}
+          <button class="danger" style="float:right; padding: 2px 8px; font-size: 12px;" data-id="${d.id}">Delete</button>
+        </div>`;
+      card.querySelector('button').onclick = async (ev) => {
+        ev.stopPropagation();
+        if (!confirm('Delete this draft? Cannot be undone.')) return;
+        await api('/api/drafts/' + d.id, { method: 'DELETE' });
+        loadDrafts();
+      };
+      card.onclick = () => {
+        const p = { ...d.payload, draft_id: d.id };
+        writeForm(p);
+        document.querySelector('.tab-btn[data-tab=compose]').click();
+      };
+      list.appendChild(card);
+    }
+  } catch (e) { toast('Failed to load drafts: ' + e.message, 'error'); }
+}
+
+// ---------- Submit to Jira ----------
+$('btn-submit-jira').onclick = async () => {
+  const payload = readForm();
+  if (!payload.title) return toast('Title required', 'error');
+  if (!payload.project_key) return toast('Project key required', 'error');
+  $('btn-submit-jira').disabled = true;
+  try {
+    const r = await api('/api/jira/bugs', { method: 'POST', body: JSON.stringify(payload) });
+    toast(`Created ${r.key}`, 'success');
+    window.open(r.url, '_blank', 'noopener');
+    clearForm();
+    loadDrafts();
+    loadBugs();
+  } catch (e) {
+    toast('Submit failed: ' + e.message, 'error');
+  } finally {
+    $('btn-submit-jira').disabled = false;
+  }
+};
+
+// ---------- Tracker ----------
+async function loadBugs() {
+  const projectKey = $('cfg-project').value || $('f-project_key').value;
+  if (!projectKey) {
+    $('bugs-table-wrap').innerHTML = '<div class="empty"><div class="empty-icon">⚙️</div>Set a default project key in Settings to load bugs.</div>';
+    return;
+  }
+  const status = $('filter-status').value;
+  $('bugs-table-wrap').innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const url = `/api/jira/bugs?projectKey=${encodeURIComponent(projectKey)}` + (status ? `&status=${encodeURIComponent(status)}` : '');
+    const r = await api(url);
+    const issues = r.issues || [];
+    if (!issues.length) {
+      $('bugs-table-wrap').innerHTML = '<div class="empty">No bugs match.</div>';
+      return;
+    }
+    const rows = issues.map(i => {
+      const f = i.fields || {};
+      const prio = f.priority?.name || '';
+      const assignee = f.assignee?.displayName || '—';
+      const status = f.status?.name || '';
+      const updated = new Date(f.updated).toLocaleDateString();
+      return `<tr>
+        <td><a href="${escapeHtml(jiraIssueUrl(i.key))}" target="_blank" rel="noopener">${i.key}</a></td>
+        <td>${escapeHtml(f.summary || '')}</td>
+        <td><span class="chip">${escapeHtml(status)}</span></td>
+        <td><span class="chip priority-${escapeHtml(prio)}">${escapeHtml(prio)}</span></td>
+        <td>${escapeHtml(assignee)}</td>
+        <td>${updated}</td>
+      </tr>`;
+    }).join('');
+    $('bugs-table-wrap').innerHTML = `<table>
+      <thead><tr><th>Key</th><th>Summary</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Updated</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  } catch (e) {
+    $('bugs-table-wrap').innerHTML = `<div class="empty">Failed to load bugs: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+let _jiraBaseUrl = '';
+function jiraIssueUrl(key) {
+  return _jiraBaseUrl ? `${_jiraBaseUrl.replace(/\/$/, '')}/browse/${key}` : '#';
+}
+
+$('btn-refresh-bugs').onclick = loadBugs;
+$('filter-status').onchange = loadBugs;
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- Init ----------
+(async function init() {
+  await loadConfig();
+  try {
+    const cfg = await api('/api/config');
+    _jiraBaseUrl = cfg.jira_base_url || '';
+  } catch {}
+  await checkStatus();
+  await loadJiraMetadata();
+})();
+</script>
+</body>
+</html>

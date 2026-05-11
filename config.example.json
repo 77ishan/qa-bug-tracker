@@ -1,0 +1,6 @@
+{
+  "jira_base_url": "https://your-team.atlassian.net",
+  "jira_email": "qa@your-team.com",
+  "jira_api_token": "PUT-YOUR-TOKEN-HERE",
+  "jira_project_key": "ABC"
+}
